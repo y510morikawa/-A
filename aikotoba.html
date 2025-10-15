@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>合言葉入力ページ</title>
+<style>
+  body{background:#0e1116;color:#e5e7eb;font-family:"Noto Sans JP",sans-serif;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;
+       height:100vh;margin:0;text-align:center;}
+  h1{font-size:22px;margin-bottom:16px;}
+  input{padding:12px 16px;font-size:18px;border-radius:8px;border:1px solid #374151;
+        background:#111827;color:#e5e7eb;width:220px;text-align:center;}
+  button{margin-top:12px;padding:10px 16px;font-size:17px;border:0;border-radius:8px;
+         background:#10b981;color:#042f23;font-weight:700;cursor:pointer;}
+  #msg{margin-top:14px;font-size:16px;color:#f87171;}
+  #secret{display:none;margin-top:22px;font-size:20px;color:#60a5fa;}
+</style>
+</head>
+<body>
+
+<h1>ひらがなで答えを入力してください</h1>
+<p>正しい言葉を入れると合言葉が表示されます</p>
+
+<input type="text" id="ans" placeholder="ひらがなで入力">
+<button onclick="check()">送信</button>
+
+<div id="msg"></div>
+<div id="secret">✅ アジアの山脈の2に向かってください</div>
+
+<script>
+function normalize(s){
+  // 全角→半角、カタカナ→ひらがな、小文字化
+  const z2h = s.normalize('NFKC');
+  const hira = z2h.replace(/[\u30A1-\u30F6]/g, ch =>
+    String.fromCharCode(ch.charCodeAt(0)-0x60));
+  return hira.trim().toLowerCase();
+}
+
+async function hash(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+// ✅ 正解「さんご」のハッシュ
+const CORRECT_HASH = "5d2a7bad8202e8cb664ae75cc6dd6657313acd80f3cdd41246555909381a60f4";
+
+async function check(){
+  const a = normalize(document.getElementById("ans").value);
+  const h = await hash(a);
+  const msg = document.getElementById("msg");
+  const secret = document.getElementById("secret");
+
+  if(h === CORRECT_HASH){
+    msg.textContent = "";
+    secret.style.display = "block";
+  } else {
+    msg.textContent = "❌ ちがいます。もう一度ためしてください。";
+    secret.style.display = "none";
+  }
+}
+</script>
+
+</body>
+</html>
